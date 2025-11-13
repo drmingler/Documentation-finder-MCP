@@ -118,10 +118,9 @@ def search_documentation(package_name: str, search_query: Optional[str] = None, 
         return f"Error performing search: {str(e)}"
 
 
-@mcp.tool()
-def fetch_documentation_content(url: str, max_length: Optional[int] = None) -> str:
+def _fetch_documentation_content_impl(url: str, max_length: Optional[int] = None) -> str:
     """
-    Fetch and extract the content from a documentation page.
+    Internal implementation to fetch and extract content from a documentation page.
 
     Args:
         url: URL of the documentation page to fetch
@@ -140,6 +139,21 @@ def fetch_documentation_content(url: str, max_length: Optional[int] = None) -> s
         content = content[:max_length] + f"\n\n... (Content truncated at {max_length} characters)"
 
     return content
+
+
+@mcp.tool()
+def fetch_documentation_content(url: str, max_length: Optional[int] = None) -> str:
+    """
+    Fetch and extract the content from a documentation page.
+
+    Args:
+        url: URL of the documentation page to fetch
+        max_length: Optional maximum length of content to return (in characters)
+
+    Returns:
+        Cleaned and formatted documentation content in markdown
+    """
+    return _fetch_documentation_content_impl(url, max_length)
 
 
 @mcp.tool()
@@ -179,7 +193,7 @@ def search_and_fetch_documentation(
             return "Error: No URL found in search results"
 
         result = f"Top result: {title}\n\n"
-        result += fetch_documentation_content(url, max_content_length)
+        result += _fetch_documentation_content_impl(url, max_content_length)
         return result
 
     except Exception as e:
