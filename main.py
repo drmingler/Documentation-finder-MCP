@@ -20,7 +20,7 @@ api_key = os.getenv('SERPAPI_KEY')
 user_agent = os.getenv('USER_AGENT', '')
 
 
-def clean_documentation_content(html_content: str, url: str) -> str:
+def _clean_documentation_content(html_content: str, url: str) -> str:
     """
     Extract and clean documentation content from HTML.
 
@@ -66,57 +66,6 @@ def clean_documentation_content(html_content: str, url: str) -> str:
     return result.strip()
 
 
-@mcp.tool()
-def search_documentation(package_name: str, search_query: Optional[str] = None, num_results: int = 5) -> str:
-    """
-    Search for documentation about a package using Google Search.
-
-    Args:
-        package_name: Name of the package/library to search documentation for
-        search_query: Optional additional search terms (e.g., "installation", "API reference")
-        num_results: Number of search results to return (default: 5, max: 10)
-
-    Returns:
-        JSON string with search results including titles, URLs, and snippets
-    """
-
-    if search_query:
-        query = f"{package_name} documentation {search_query}"
-    else:
-        query = f"{package_name} official documentation"
-
-    num_results = min(max(1, num_results), 10)
-    try:
-        search = GoogleSearch({"q": query, "api_key": api_key, "num": num_results})
-
-        results = search.get_dict()
-        organic_results = results.get("organic_results", [])
-        if not organic_results:
-            return f"No results found for '{query}'"
-
-        formatted_results = []
-        for idx, result in enumerate(organic_results[:num_results], 1):
-            formatted_results.append(
-                {
-                    "rank": idx,
-                    "title": result.get("title", "No title"),
-                    "url": result.get("link", ""),
-                    "snippet": result.get("snippet", "No description available"),
-                }
-            )
-
-        # Create readable output
-        output = f"Found {len(formatted_results)} documentation results for '{package_name}':\n\n"
-        for res in formatted_results:
-            output += f"{res['rank']}. {res['title']}\n"
-            output += f"   URL: {res['url']}\n"
-            output += f"   {res['snippet']}\n\n"
-
-        return output
-
-    except Exception as e:
-        return f"Error performing search: {str(e)}"
-
 
 def _fetch_documentation_content_impl(url: str, max_length: Optional[int] = None) -> str:
     """
@@ -133,27 +82,12 @@ def _fetch_documentation_content_impl(url: str, max_length: Optional[int] = None
     response = requests.get(url, headers=headers, timeout=30)
     response.raise_for_status()
 
-    content = clean_documentation_content(response.text, url)
+    content = _clean_documentation_content(response.text, url)
 
     if max_length and len(content) > max_length:
         content = content[:max_length] + f"\n\n... (Content truncated at {max_length} characters)"
 
     return content
-
-
-@mcp.tool()
-def fetch_documentation_content(url: str, max_length: Optional[int] = None) -> str:
-    """
-    Fetch and extract the content from a documentation page.
-
-    Args:
-        url: URL of the documentation page to fetch
-        max_length: Optional maximum length of content to return (in characters)
-
-    Returns:
-        Cleaned and formatted documentation content in markdown
-    """
-    return _fetch_documentation_content_impl(url, max_length)
 
 
 @mcp.tool()
